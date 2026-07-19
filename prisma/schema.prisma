@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  phone         String    @unique
+  passwordHash  String
+  unlockPin     String?
+  duressPin     String?
+  pushToken     String?
+  createdAt     DateTime  @default(now())
+
+  trustedContacts   TrustedContact[] @relation("Owner")
+  contactOf         TrustedContact[] @relation("Contact")
+  alertEvents       AlertEvent[]
+}
+
+model TrustedContact {
+  id            String   @id @default(cuid())
+  ownerId       String
+  owner         User     @relation("Owner", fields: [ownerId], references: [id])
+  contactUserId String?
+  contactUser   User?    @relation("Contact", fields: [contactUserId], references: [id])
+  name          String
+  phone         String?
+  email         String?
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+}
+
+model AlertEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  triggerType String
+  status      String   @default("ACTIVE")
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+
+  locationPings        LocationPing[]
+  contactNotifications  ContactNotification[]
+}
+
+model LocationPing {
+  id           String     @id @default(cuid())
+  alertEventId String
+  alertEvent   AlertEvent @relation(fields: [alertEventId], references: [id])
+  lat          Float
+  lng          Float
+  timestamp    DateTime   @default(now())
+}
+
+model ContactNotification {
+  id           String     @id @default(cuid())
+  alertEventId String
+  alertEvent   AlertEvent @relation(fields: [alertEventId], references: [id])
+  contactId    String
+  status       String     @default("SENT")
+  sentAt       DateTime   @default(now())
+}
